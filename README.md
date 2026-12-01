@@ -1,49 +1,71 @@
-# Worldcast — AI Workflow Integration Prototype
+# Worldcast — Scenario Workflow Lab
 
-A JavaScript integration project by **Cheng Wui Sum (Wilson Cheng)** connecting event feeds, simulation jobs and notifications. The portfolio focus is the application glue: job lifecycle, progress updates, report presentation and event matching.
+A JavaScript integration project by **Cheng Wui Sum (Wilson Cheng)** connecting an event feed, asynchronous simulation jobs, structured reports and watch-signal notifications.
 
-**Status:** the included mock workflow is the starting point. Real upstream integration needs additional setup; this is not a validated prediction service. WorldMonitor and MiroFish are separate upstream projects, not work authored here.
+**Scope:** a working local software demonstration. The bundled event and simulation services are scripted fixtures. This is not a validated prediction service or a production integration with WorldMonitor or MiroFish.
 
-## Engineering focus
+## Run locally
 
-- Node.js bridge modules for job orchestration, summarisation and watch signals.
-- Browser interface with streamed progress and notifications.
-- Mock services for a repeatable local workflow.
-- Test source and documented environment configuration.
-
-## Local setup
+Install **Node.js 22 or newer** and npm, then:
 
 ```bash
 git clone https://github.com/wilson-cheng1110/Worldcast
 cd Worldcast
-npm install
-cp .env.example bridge/.env
-mkdir bridge/data
+npm ci
+npm run quickstart
 ```
 
-Use Node.js 18 or later. Before running `npm run quickstart`, edit `bridge/.env` for local mocks:
+Open **http://127.0.0.1:3333** after the `READY` message. No credentials, model downloads, environment file, or manually created storage directories are required. All four servers bind to loopback: UI `3333`, bridge `4000`, mock feed `5173`, mock simulation `5001`. These ports must be free. Ctrl-C shuts down the quickstart's child services.
 
-```dotenv
-WM_URL=http://localhost:5173
-MF_API_URL=http://localhost:5001
-WATCHLIST_PATH=./data/watchlist.json
-LLM_BASE_URL=http://localhost:11434/v1
-LLM_MODEL_NAME=llama3
-LLM_API_KEY=unused-for-local-ollama
+1. Choose **Run scenario** on an example event.
+2. Watch job progress and inspect the report and watch signals.
+3. Choose **Inject demo match** beside a watch signal.
+4. See the in-app notification and the updated **Signal history**.
+
+Signals persist in ignored `bridge/data/watchlist.json`; stop the server and delete that file to reset the local demo. Reports are session-local. Offline follow-ups reuse the scripted fixture and do not reason about the entered question.
+
+## Optional local Ollama
+
+Install and start Ollama separately, with a suitable text model already available. To summarize the fixture report with local inference:
+
+```bash
+WORLDCAST_MODE=ollama LLM_MODEL_NAME=qwen2.5:7b-instruct npm run quickstart
 ```
 
-Start Ollama and pull the selected model separately. The local-only example key is a dummy value; configure your own provider credentials if using a hosted model. The sample `.env.example` retains the original container/cloud defaults, so copying it without edits is insufficient. On Windows, copy the file and create the directory with PowerShell or File Explorer. See [the roadmap](ROADMAP.md) for integration status.
+PowerShell equivalent:
+
+```powershell
+$env:WORLDCAST_MODE='ollama'
+$env:LLM_MODEL_NAME='qwen2.5:7b-instruct'
+npm run quickstart
+```
+
+The default Ollama endpoint is `http://127.0.0.1:11434/v1`; `LLM_BASE_URL` may point to another loopback endpoint. Remote providers are rejected. A missing or malformed model response appears as a failed job rather than an empty successful report. Model calls have a two-minute timeout. This mode still uses mock feed and simulation services.
+
+Offline mode is the default: deterministic sentence extraction and exact-text matching, explicitly labelled in the dashboard. A synthetic match tests routing, not whether a prediction became true.
 
 ## Validation
 
-The repository includes `npm test` and `npm run test:integration`. These commands were not run during the profile and privacy review; no current pass count or live-service claim is made here.
+```bash
+npm test
+npm run test:integration
+```
+
+The integration runner starts and stops its own offline quickstart when none is running; otherwise it tests the existing local demo. Integration tests write example watch signals. They require nonempty signals and cover the HTTP/WebSocket job loop, matching notification, mock job lifecycle, local proxy, invalid requests, origin restrictions and static-file confinement. They do not contact real upstreams.
+
+Verified on Node.js 24: **16 unit checks and 9 integration checks**, no skips. `npm audit` reported zero vulnerabilities. An isolated local `qwen2.5:7b-instruct` smoke completed the full bridge job → fixture report → three watch signals → model matcher → WebSocket confirmation loop. This checks inference plumbing, not factual or predictive quality.
+
+## Architecture and limitations
+
+- `bridge/`: job orchestration, structured summaries, persistent watch signals and WebSocket notifications.
+- `ui/`: responsive, keyboard-accessible feed, report, history and scope explanation.
+- `test/`: local fixtures and regression checks.
+- `scripts/quickstart.mjs`: readiness checks, same-origin API proxy and process lifecycle.
+
+Real WorldMonitor and MiroFish contracts and the full upstream simulation lifecycle remain unverified. The legacy Docker Compose file is an integration sketch, not a supported deployment path. See [ROADMAP.md](ROADMAP.md).
 
 ## Attribution and licence
 
-Built around [WorldMonitor](https://github.com/koala73/worldmonitor) and [MiroFish](https://github.com/666ghj/MiroFish). See [LICENSE](LICENSE) for this repository's licence and respect upstream terms.
+Built around the ideas and integration targets of [WorldMonitor](https://github.com/koala73/worldmonitor) and [MiroFish](https://github.com/666ghj/MiroFish), independent upstream projects not authored here. See [LICENSE](LICENSE) and respect upstream terms.
 
-[Cheng Wui Sum (Wilson Cheng)](https://github.com/wilson-cheng1110) · [LinkedIn](https://www.linkedin.com/in/wui-sum-cheng/)
-
-## Public source edition
-
-Original Git history, local agent notes and demo media are excluded. The original repository remains private. This edition uses a GitHub noreply commit identity.
+[GitHub](https://github.com/wilson-cheng1110) · [LinkedIn](https://www.linkedin.com/in/wui-sum-cheng/)

@@ -11,7 +11,7 @@ process.env.SIGNAL_DEFAULT_EXPIRY_DAYS = '7';
 writeFileSync(WL, '[]');
 
 const { formatSeed } = await import('../bridge/formatter.js');
-const { parseJSON } = await import('../bridge/summarizer.js');
+const { parseJSON, validateSummary } = await import('../bridge/summarizer.js');
 const { parseScore } = await import('../bridge/matcher.js');
 const watchlist = await import('../bridge/watchlist.js');
 
@@ -106,4 +106,20 @@ test('watchlist: auto-expires past-deadline signals on read', () => {
   assert.equal(watchlist.getOpen().length, 0);
   const all = JSON.parse(readFileSync(WL, 'utf8'));
   assert.equal(all[0].status, 'expired');
+});
+
+test('summary validation rejects empty and malformed model output', () => {
+  assert.equal(validateSummary({markets:[],geopolitics:[],supply_chain:[],signals:[]}), false);
+  assert.equal(validateSummary({markets:[],geopolitics:[],supply_chain:[],signals:[{text:'Example',timeframe_days:30,category:'markets'}]}), true);
+  assert.equal(validateSummary({markets:[],geopolitics:[],supply_chain:[],signals:[{text:'Example',timeframe_days:-1,category:'markets'}]}), false);
+});
+test('matcher rejects out-of-range and nonnumeric confidence', () => {
+  assert.equal(parseScore('{"score":12,"reasoning":"bad"}'), null);
+  assert.equal(parseScore('{"score":"0.9","reasoning":"bad"}'), null);
+});
+test('watchlist does not confirm the same signal twice', () => {
+  writeFileSync(WL, '[]');
+  const [signal] = watchlist.addSignals('single','event','Example',[{text:'Example',timeframe_days:2,category:'markets'}]);
+  assert.ok(watchlist.confirm(signal.id,{},1,'first'));
+  assert.equal(watchlist.confirm(signal.id,{},1,'second'),null);
 });

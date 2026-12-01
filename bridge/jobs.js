@@ -5,7 +5,7 @@ import { addSignals } from './watchlist.js';
 
 const MF_API = process.env.MF_API_URL || 'http://mirofish-api:5001';
 const TIMEOUT_MS = 20 * 60 * 1000;
-const POLL_MS = 10000;
+const POLL_MS = Number(process.env.JOB_POLL_INTERVAL_MS || 1000);
 
 const STAGES = [
   ['building world model', 20], ['spawning agents', 40],
@@ -20,6 +20,7 @@ export async function runPrediction(event) {
     body: JSON.stringify({ seed, rounds: 30 }),
   });
   const { job_id } = await simRes.json();
+  if (typeof job_id !== 'string' || !job_id) throw new Error('Simulation service returned no job ID');
   broadcast({ type: 'progress', sim_id: job_id, stage: 'queued', pct: 5 });
 
   const report = await pollForReport(job_id);
@@ -36,7 +37,7 @@ async function pollForReport(jobId) {
   let stageIdx = 0;
   while (Date.now() - start < TIMEOUT_MS) {
     await sleep(POLL_MS);
-    const res = await fetch(`${MF_API}/api/report/${jobId}`);
+    const res = await fetch(`${MF_API}/api/report/${encodeURIComponent(jobId)}`, { signal: AbortSignal.timeout(10000) });
     if (!res.ok) continue;
     const data = await res.json();
     if (stageIdx < STAGES.length) {
@@ -51,7 +52,7 @@ async function pollForReport(jobId) {
 
 async function fetchRetry(url, opts, retries = 3) {
   for (let i = 0; i < retries; i++) {
-    const res = await fetch(url, opts);
+    const res = await fetch(url, { ...opts, signal: AbortSignal.timeout(10000) });
     if (res.ok) return res;
     if (i < retries - 1) await sleep(2 ** i * 1000);
   }

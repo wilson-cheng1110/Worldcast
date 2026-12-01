@@ -11,14 +11,15 @@ const PROMPT = (signal, event) =>
 
 export function startMatcher() {
   console.log(`[matcher] polling every ${INTERVAL / 1000}s, threshold ${THRESHOLD}`);
-  setInterval(matchCycle, INTERVAL);
+  let running = false;
+  return setInterval(async () => { if (running) return; running = true; try { await matchCycle(); } finally { running = false; } }, INTERVAL);
 }
 
 async function matchCycle() {
   try {
     const signals = getOpen();
     if (!signals.length) return;
-    const res = await fetch(`${WM_URL}/api/events?since=60s`);
+    const res = await fetch(`${WM_URL}/api/events?since=60s`, { signal: AbortSignal.timeout(10000) });
     if (!res.ok) { console.warn(`[matcher] WM ${res.status}`); return; }
     const events = await res.json();
     if (!events.length) return;
@@ -28,6 +29,7 @@ async function matchCycle() {
         const result = await scoreWithRetry(signal.text, eventText);
         if (result.score >= THRESHOLD) {
           const confirmed = confirm(signal.id, event, result.score, result.reasoning);
+          if (!confirmed) continue;
           broadcast({ type: 'signal_confirmed', signal: confirmed, matched_event: event, score: result.score, reasoning: result.reasoning });
           console.log(`[matcher] CONFIRMED: "${signal.text}" (${result.score})`);
         }
@@ -49,5 +51,5 @@ export function parseScore(raw) {
   const start = cleaned.indexOf('{');
   const end = cleaned.lastIndexOf('}');
   if (start === -1 || end === -1) return null;
-  try { return JSON.parse(cleaned.slice(start, end + 1)); } catch { return null; }
+  try { const value = JSON.parse(cleaned.slice(start, end + 1)); return typeof value.score === 'number' && Number.isFinite(value.score) && value.score >= 0 && value.score <= 1 && typeof value.reasoning === 'string' ? value : null; } catch { return null; }
 }

@@ -1,22 +1,21 @@
 # Worldcast roadmap
 
-This public source edition preserves an integration prototype. Runtime and model-backed workflows were not exercised when the edition was prepared.
+## Working local workflow
 
-## Included
+- Reproducible npm workspace install and one-command local startup.
+- Mock event feed → asynchronous mock simulation → structured report → persisted watch signals.
+- Synthetic confirming event → matching → WebSocket notification → history update.
+- Explicit default offline fixture mode; optional loopback-only Ollama summaries and matching.
+- Responsive dashboard, useful empty/error states, request validation and local origin restrictions.
+- Unit and HTTP/WebSocket regression tests, including path confinement and malformed data.
 
-- JavaScript bridge, browser interface and mock services.
-- Job progress, report presentation, watch signals and notification code.
-- Unit, contract and integration test source.
+## Next integration work
 
-## Before using the mock workflow
+- Verify current upstream WorldMonitor and MiroFish API contracts.
+- Exercise the complete real simulation lifecycle with progress, cancellation and recovery.
+- Persist reports and job state across process restarts.
+- Add bounded queueing and stronger operational controls before multi-user use.
+- Replace the legacy Docker Compose sketch with a tested build and deployment path.
+- Evaluate factual grounding and predictive quality separately from software workflow tests.
 
-Follow README configuration for local endpoints, watchlist storage and your model provider. The quickstart script starts processes but does not supply those configuration overrides. Validate the workflow in your own environment.
-
-## Future integration work
-
-- Verify current upstream WorldMonitor and MiroFish contracts.
-- Implement and exercise the complete real-service simulation lifecycle.
-- Replace legacy container-image assumptions with a documented build process.
-- Reproduce tests and publish dated evidence before claiming a working release.
-
-The included Docker Compose file is a legacy integration sketch; it is not a verified deployment path. No claim of prediction accuracy or production readiness is made.
+Current demo reports are fictional examples. No production-readiness or prediction-accuracy claim is made.

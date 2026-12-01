@@ -1,11 +1,13 @@
-import { readFileSync, writeFileSync } from 'fs';
+import { dirname } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { readFileSync, writeFileSync, mkdirSync, renameSync } from 'fs';
 import { randomUUID } from 'crypto';
 
-const FILE = process.env.WATCHLIST_PATH || '/app/data/watchlist.json';
+const FILE = process.env.WATCHLIST_PATH || new URL('./data/watchlist.json', import.meta.url);
 const DEFAULT_EXPIRY = parseInt(process.env.SIGNAL_DEFAULT_EXPIRY_DAYS || '90', 10);
 
-function load() { try { return JSON.parse(readFileSync(FILE, 'utf8')); } catch { return []; } }
-function save(list) { writeFileSync(FILE, JSON.stringify(list, null, 2)); }
+function load() { try { const list = JSON.parse(readFileSync(FILE, 'utf8')); if (!Array.isArray(list)) throw new Error('Watchlist must be an array'); return list; } catch (error) { if (error.code === 'ENOENT') return []; throw error; } }
+function save(list) { const file = FILE instanceof URL ? fileURLToPath(FILE) : FILE; mkdirSync(dirname(file), { recursive: true }); writeFileSync(file + '.tmp', JSON.stringify(list, null, 2)); renameSync(file + '.tmp', file); }
 
 export function addSignals(simId, wmEventId, wmEventTitle, signals) {
   const list = load(), now = new Date();
@@ -36,7 +38,7 @@ export function getOpen() {
 
 export function confirm(signalId, matchedEvent, score, reasoning) {
   const list = load(), sig = list.find((s) => s.id === signalId);
-  if (!sig) return null;
+  if (!sig || sig.status !== 'watching') return null;
   Object.assign(sig, { status: 'confirmed', matched_event: matchedEvent, confirmed_at: new Date().toISOString(), match_score: score, match_reasoning: reasoning });
   save(list);
   return sig;

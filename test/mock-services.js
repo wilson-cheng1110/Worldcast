@@ -43,13 +43,14 @@ wm.get('/api/events', (req, res) => {
   res.json(EVENTS);
 });
 
-wm.listen(5173, () => console.log('[mock-wm] WorldMonitor mock on :5173'));
+wm.listen(Number(process.env.WM_PORT || 5173), '127.0.0.1', () => console.log('[mock-wm] WorldMonitor mock on :5173'));
 
 // --- Mock MiroFish API ---
 const mf = express();
 mf.use(express.json());
 mf.use((_, res, next) => { res.setHeader('Access-Control-Allow-Origin', '*'); next(); });
 
+mf.get('/health', (_, res) => res.json({ status: 'ok', services: 'mock' }));
 const jobs = {};
 
 const REPORTS = {
@@ -112,7 +113,7 @@ mf.post('/api/simulate', (req, res) => {
 
   setTimeout(() => {
     jobs[job_id] = { status: 'complete', report: `SIMULATION REPORT FOR JOB ${job_id}\n\n${text}` };
-  }, 8000);
+  }, Number(process.env.MOCK_JOB_DELAY_MS || 1500));
 
   res.json({ job_id, status: 'queued' });
 });
@@ -124,4 +125,4 @@ mf.get('/api/report/:id', (req, res) => {
   res.json(job);
 });
 
-mf.listen(5001, () => console.log('[mock-mf] MiroFish mock on :5001'));
+mf.listen(Number(process.env.MF_PORT || 5001), '127.0.0.1', () => console.log('[mock-mf] MiroFish mock on :5001'));

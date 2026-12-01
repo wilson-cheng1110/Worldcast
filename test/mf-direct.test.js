@@ -4,7 +4,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
-const MF = process.env.MF_API_URL || 'http://localhost:5001';
+const MF = process.env.MF_API_URL || 'http://127.0.0.1:5001';
 
 async function poll(jobId, { timeoutMs = 30_000, intervalMs = 1000 } = {}) {
   const start = Date.now();

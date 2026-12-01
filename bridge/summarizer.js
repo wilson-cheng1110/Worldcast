@@ -22,7 +22,11 @@ REPORT:
 `;
 
 const COMBINE = `Combine these partial summaries into one. Return ONLY valid JSON in the same shape (markets[], geopolitics[], supply_chain[], signals[]). Deduplicate. Keep 3-5 signals total.\n\n`;
-const FALLBACK = { markets: [], geopolitics: [], supply_chain: [], signals: [] };
+export function validateSummary(value) {
+  return !!value && ['markets', 'geopolitics', 'supply_chain'].every(key => Array.isArray(value[key]) && value[key].every(item => typeof item === 'string'))
+    && Array.isArray(value.signals) && value.signals.length > 0 && value.signals.length <= 10
+    && value.signals.every(signal => typeof signal.text === 'string' && signal.text.trim() && Number.isFinite(signal.timeframe_days) && signal.timeframe_days > 0 && signal.timeframe_days <= 3650 && typeof signal.category === 'string');
+}
 
 export async function summarize(reportText) {
   if (reportText.split(/\s+/).length > 6000) return summarizeChunked(reportText);
@@ -40,12 +44,12 @@ async function summarizeChunked(text) {
 async function callAndParse(prompt) {
   const raw = await llmCall(prompt);
   const result = parseJSON(raw);
-  if (result) return result;
+  if (validateSummary(result)) return result;
   console.warn('[summarizer] first parse failed, retrying. Raw:', raw.slice(0, 200));
   const retry = await llmCall(prompt);
   const parsed = parseJSON(retry);
-  if (!parsed) console.warn('[summarizer] retry also failed, using fallback. Raw:', retry.slice(0, 200));
-  return parsed || FALLBACK;
+  if (!validateSummary(parsed)) throw new Error('Model did not return a valid report with watch signals. Please retry.');
+  return parsed;
 }
 
 export function parseJSON(raw) {

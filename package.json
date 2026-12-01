@@ -5,10 +5,15 @@
   "description": "Bridge WorldMonitor + MiroFish: pick a live event, simulate downstream effects, get notified when reality matches.",
   "type": "module",
   "scripts": {
-    "postinstall": "npm install --prefix bridge && npm install --prefix test",
     "quickstart": "node scripts/quickstart.mjs",
-    "test": "node --test test/unit.test.js && node --test test/mf-direct.test.js",
-    "test:integration": "node --test test/integration.test.js"
+    "test": "node --test test/unit.test.js",
+    "test:integration": "node scripts/test-integration.mjs"
   },
-  "engines": { "node": ">=18" }
+  "engines": {
+    "node": ">=22"
+  },
+  "workspaces": [
+    "bridge",
+    "test"
+  ]
 }
