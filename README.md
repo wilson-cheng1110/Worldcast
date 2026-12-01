@@ -53,7 +53,7 @@ npm run test:integration
 
 The integration runner starts and stops its own offline quickstart when none is running; otherwise it tests the existing local demo. Integration tests write example watch signals. They require nonempty signals and cover the HTTP/WebSocket job loop, matching notification, mock job lifecycle, local proxy, invalid requests, origin restrictions and static-file confinement. They do not contact real upstreams.
 
-Verified on Node.js 24: **16 unit checks and 9 integration checks**, no skips. `npm audit` reported zero vulnerabilities. An isolated local `qwen2.5:7b-instruct` smoke completed the full bridge job → fixture report → three watch signals → model matcher → WebSocket confirmation loop. This checks inference plumbing, not factual or predictive quality.
+Verified on Node.js 24: **16 unit checks and 10 integration checks**, no skips. `npm audit` reported zero vulnerabilities. An isolated local `qwen2.5:7b-instruct` smoke completed the full bridge job → fixture report → three watch signals → model matcher → WebSocket confirmation loop. This checks inference plumbing, not factual or predictive quality.
 
 ## Architecture and limitations
 
