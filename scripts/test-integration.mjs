@@ -71,6 +71,7 @@ try {
       "test/integration.test.js",
       "test/runtime.test.js",
       "test/failure.test.js",
+      "test/privacy.test.js",
     ],
     { cwd: root, stdio: "inherit", env },
   );

@@ -40,7 +40,7 @@ $env:LLM_MODEL_NAME='qwen2.5:7b-instruct'
 npm run quickstart
 ```
 
-The default Ollama endpoint is `http://127.0.0.1:11434/v1`; `LLM_BASE_URL` may point to another loopback endpoint. Remote providers are rejected. A missing or malformed model response appears as a failed job rather than an empty successful report. Model calls have a two-minute timeout. This mode still uses mock feed and simulation services.
+The default Ollama endpoint is `http://127.0.0.1:11434/v1`; `LLM_BASE_URL` may point to another loopback endpoint. Remote providers and HTTP redirects are rejected. A missing or malformed model response appears as a failed job rather than an empty successful report. Model calls have a two-minute timeout. This mode still uses mock feed and simulation services.
 
 Offline mode is the default: deterministic sentence extraction and exact-text matching, explicitly labelled in the dashboard. A synthetic match tests routing, not whether a prediction became true.
 
@@ -53,7 +53,7 @@ npm run test:integration
 
 The integration runner always starts and stops an isolated offline quickstart using freshly allocated loopback ports and a temporary watchlist. It never reuses the visible demo or writes to its history. Temporary fixture data is removed after the run. They require nonempty signals and cover the HTTP/WebSocket job loop, matching notification, mock job lifecycle, local proxy, invalid requests, origin restrictions and static-file confinement. They do not contact real upstreams.
 
-Verified on Node.js 24: **16 unit checks and 10 integration checks**, no skips. `npm audit` reported zero vulnerabilities. An isolated local `qwen2.5:7b-instruct` smoke completed the full bridge job → fixture report → three watch signals → model matcher → WebSocket confirmation loop. This checks inference plumbing, not factual or predictive quality.
+Verified on Node.js 24: **16 unit checks and 12 integration checks**, no skips. `npm audit` reported zero vulnerabilities. An isolated local `qwen2.5:7b-instruct` smoke completed the full bridge job → fixture report → three watch signals → model matcher → WebSocket confirmation loop. This checks inference plumbing, not factual or predictive quality.
 
 ## Architecture and limitations
 

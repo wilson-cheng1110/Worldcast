@@ -41,3 +41,29 @@ test("bridge validates malformed events and denies unrelated origins", async () 
   });
   assert.equal(cross.status, 403);
 });
+test("UI proxy enforces local origin before forwarding all request methods", async () => {
+  for (const [path, method] of [
+    ["/bridge/health", "GET"],
+    ["/bridge/predict", "POST"],
+    ["/bridge/predict", "OPTIONS"],
+    ["/wm/inject", "POST"],
+  ]) {
+    const r = await fetch(UI + path, {
+      method,
+      headers: {
+        Origin: "https://unrelated.example",
+        "Content-Type": "application/json",
+      },
+    });
+    assert.equal(r.status, 403, `${method} ${path} must reject foreign origin`);
+    assert.equal(r.headers.get("access-control-allow-origin"), null);
+  }
+  const accepted = await fetch(UI + "/bridge/health", {
+    headers: { Origin: UI },
+  });
+  assert.equal(
+    accepted.status,
+    200,
+    "configured local UI origin must still work",
+  );
+});

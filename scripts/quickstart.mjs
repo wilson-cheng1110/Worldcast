@@ -48,6 +48,16 @@ function run(name, script) {
   children.push(p);
 }
 const server = createServer(async (req, res) => {
+  const origin = req.headers.origin;
+  const allowedOrigins = [
+    `http://127.0.0.1:${UI_PORT}`,
+    `http://localhost:${UI_PORT}`,
+  ];
+  if (origin && !allowedOrigins.includes(origin)) {
+    res.writeHead(403, { "Content-Type": "application/json" });
+    res.end(JSON.stringify({ error: "Local UI origin required" }));
+    return;
+  }
   const targets = { "/bridge": BRIDGE_PORT, "/wm": WM_PORT, "/mf": MF_PORT };
   const prefix = Object.keys(targets).find((p) => req.url.startsWith(p + "/"));
   if (prefix) {
@@ -58,6 +68,7 @@ const server = createServer(async (req, res) => {
         path: req.url.slice(prefix.length),
         method: req.method,
         headers: {
+          ...(origin ? { origin } : {}),
           "content-type": req.headers["content-type"] || "application/json",
         },
       },
