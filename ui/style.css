@@ -359,3 +359,16 @@ footer span {
     transition: none !important;
   }
 }
+
+@media (max-width: 600px) {
+  nav {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    overflow: visible;
+    gap: 6px;
+  }
+  nav button {
+    min-height: 44px;
+    white-space: normal;
+  }
+}

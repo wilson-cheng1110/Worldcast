@@ -1,4 +1,5 @@
 const $ = (id) => document.getElementById(id);
+let bridgePort = 4000;
 let busy = false,
   connected = false,
   currentEvent = null,
@@ -240,7 +241,7 @@ async function loadHistory() {
   }
 }
 function connect() {
-  const ws = new WebSocket(`ws://${location.hostname}:4000`);
+  const ws = new WebSocket(`ws://${location.hostname}:${bridgePort}`);
   ws.onopen = async () => {
     connected = true;
     $("connection").textContent = "● Connected locally";
@@ -294,6 +295,7 @@ function connect() {
   try {
     const h = await api("/bridge/health");
     mode = h.mode;
+    bridgePort = h.websocket_port || 4000;
     busy = h.busy;
     $("mode").textContent =
       mode === "offline"

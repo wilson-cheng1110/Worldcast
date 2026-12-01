@@ -43,7 +43,7 @@ wm.get('/api/events', (req, res) => {
   res.json(EVENTS);
 });
 
-wm.listen(Number(process.env.WM_PORT || 5173), '127.0.0.1', () => console.log('[mock-wm] WorldMonitor mock on :5173'));
+wm.listen(Number(process.env.WM_PORT || 5173), '127.0.0.1', () => console.log(`[mock-wm] WorldMonitor fixture on :${process.env.WM_PORT || 5173}`));
 
 // --- Mock MiroFish API ---
 const mf = express();
@@ -125,4 +125,4 @@ mf.get('/api/report/:id', (req, res) => {
   res.json(job);
 });
 
-mf.listen(Number(process.env.MF_PORT || 5001), '127.0.0.1', () => console.log('[mock-mf] MiroFish mock on :5001'));
+mf.listen(Number(process.env.MF_PORT || 5001), '127.0.0.1', () => console.log(`[mock-mf] MiroFish fixture on :${process.env.MF_PORT || 5001}`));

@@ -10,7 +10,10 @@ app.use((req, res, next) => {
   const origin = req.headers.origin;
   if (
     origin &&
-    !["http://127.0.0.1:3333", "http://localhost:3333"].includes(origin)
+    ![
+      `http://127.0.0.1:${process.env.UI_PORT || 3333}`,
+      `http://localhost:${process.env.UI_PORT || 3333}`,
+    ].includes(origin)
   )
     return res.status(403).json({ error: "Local UI origin required" });
   if (origin) res.setHeader("Access-Control-Allow-Origin", origin);
@@ -25,6 +28,7 @@ app.get("/health", (_, res) =>
     status: "ok",
     mode: process.env.WORLDCAST_MODE === "ollama" ? "ollama" : "offline",
     services: "mock",
+    websocket_port: Number(process.env.BRIDGE_PORT || 4000),
     busy,
   }),
 );

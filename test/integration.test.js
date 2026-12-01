@@ -3,8 +3,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import WebSocket from 'ws';
 
-const BRIDGE = 'http://127.0.0.1:4000';
-const WM = 'http://127.0.0.1:5173';
+const BRIDGE = process.env.TEST_BRIDGE_URL || 'http://127.0.0.1:4000';
+const WM = process.env.TEST_WM_URL || 'http://127.0.0.1:5173';
 let createdSignals = [];
 
 function collectWS(predicate, timeoutMs) {

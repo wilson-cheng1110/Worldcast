@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-const UI = "http://127.0.0.1:3333";
+const UI = process.env.TEST_UI_URL || "http://127.0.0.1:3333";
+const BRIDGE = process.env.TEST_BRIDGE_URL || "http://127.0.0.1:4000";
 test("quickstart serves UI and same-origin proxy", async () => {
   const ui = await fetch(UI + "/?review=1");
   assert.equal(ui.status, 200);
@@ -30,7 +31,7 @@ test("bridge validates malformed events and denies unrelated origins", async () 
     body: JSON.stringify({ title: 2 }),
   });
   assert.equal(invalid.status, 400);
-  const cross = await fetch("http://127.0.0.1:4000/predict", {
+  const cross = await fetch(BRIDGE + "/predict", {
     method: "POST",
     headers: {
       Origin: "https://unrelated.example",

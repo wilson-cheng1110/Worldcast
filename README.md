@@ -15,7 +15,7 @@ npm ci
 npm run quickstart
 ```
 
-Open **http://127.0.0.1:3333** after the `READY` message. No credentials, model downloads, environment file, or manually created storage directories are required. All four servers bind to loopback: UI `3333`, bridge `4000`, mock feed `5173`, mock simulation `5001`. These ports must be free. Ctrl-C shuts down the quickstart's child services.
+Open **http://127.0.0.1:3333** after the `READY` message. No credentials, model downloads, environment file, or manually created storage directories are required. All four servers bind to loopback: UI `3333`, bridge `4000`, mock feed `5173`, mock simulation `5001`. These ports must be free; override them with `UI_PORT`, `BRIDGE_PORT`, `WM_PORT` and `MF_PORT` if needed. `WATCHLIST_PATH` can select a separate local store. Ctrl-C shuts down the quickstart's child services.
 
 1. Choose **Run scenario** on an example event.
 2. Watch job progress and inspect the report and watch signals.
@@ -51,7 +51,7 @@ npm test
 npm run test:integration
 ```
 
-The integration runner starts and stops its own offline quickstart when none is running; otherwise it tests the existing local demo. Integration tests write example watch signals. They require nonempty signals and cover the HTTP/WebSocket job loop, matching notification, mock job lifecycle, local proxy, invalid requests, origin restrictions and static-file confinement. They do not contact real upstreams.
+The integration runner always starts and stops an isolated offline quickstart using freshly allocated loopback ports and a temporary watchlist. It never reuses the visible demo or writes to its history. Temporary fixture data is removed after the run. They require nonempty signals and cover the HTTP/WebSocket job loop, matching notification, mock job lifecycle, local proxy, invalid requests, origin restrictions and static-file confinement. They do not contact real upstreams.
 
 Verified on Node.js 24: **16 unit checks and 10 integration checks**, no skips. `npm audit` reported zero vulnerabilities. An isolated local `qwen2.5:7b-instruct` smoke completed the full bridge job → fixture report → three watch signals → model matcher → WebSocket confirmation loop. This checks inference plumbing, not factual or predictive quality.
 

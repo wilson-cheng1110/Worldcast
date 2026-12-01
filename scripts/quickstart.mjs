@@ -5,6 +5,10 @@ import { readFile } from "node:fs/promises";
 import { resolve, extname, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 const ROOT = fileURLToPath(new URL("../", import.meta.url));
+const UI_PORT = Number(process.env.UI_PORT || 3333);
+const BRIDGE_PORT = Number(process.env.BRIDGE_PORT || 4000);
+const WM_PORT = Number(process.env.WM_PORT || 5173);
+const MF_PORT = Number(process.env.MF_PORT || 5001);
 const children = [];
 let stopping = false;
 const uiRoot = resolve(ROOT, "ui");
@@ -12,10 +16,14 @@ const env = {
   ...process.env,
   WORLDCAST_MODE:
     process.env.WORLDCAST_MODE === "ollama" ? "ollama" : "offline",
-  WM_URL: "http://127.0.0.1:5173",
-  MF_API_URL: "http://127.0.0.1:5001",
-  BRIDGE_PORT: "4000",
-  WATCHLIST_PATH: resolve(ROOT, "bridge/data/watchlist.json"),
+  WM_URL: `http://127.0.0.1:${WM_PORT}`,
+  MF_API_URL: `http://127.0.0.1:${MF_PORT}`,
+  BRIDGE_PORT: String(BRIDGE_PORT),
+  WM_PORT: String(WM_PORT),
+  MF_PORT: String(MF_PORT),
+  UI_PORT: String(UI_PORT),
+  WATCHLIST_PATH:
+    process.env.WATCHLIST_PATH || resolve(ROOT, "bridge/data/watchlist.json"),
   MATCH_POLL_INTERVAL_MS: "1000",
   JOB_POLL_INTERVAL_MS: "300",
 };
@@ -40,7 +48,7 @@ function run(name, script) {
   children.push(p);
 }
 const server = createServer(async (req, res) => {
-  const targets = { "/bridge": 4000, "/wm": 5173, "/mf": 5001 };
+  const targets = { "/bridge": BRIDGE_PORT, "/wm": WM_PORT, "/mf": MF_PORT };
   const prefix = Object.keys(targets).find((p) => req.url.startsWith(p + "/"));
   if (prefix) {
     const upstream = request(
@@ -123,7 +131,7 @@ async function ready(url) {
 }
 try {
   // Check all ports before starting children, so a stale service cannot masquerade as this run.
-  for (const port of [3333, 4000, 5173, 5001]) {
+  for (const port of [UI_PORT, BRIDGE_PORT, WM_PORT, MF_PORT]) {
     await new Promise((ok, bad) => {
       const probe = createServer();
       probe.once("error", bad);
@@ -132,14 +140,14 @@ try {
   }
   run("mocks", "test/mock-services.js");
   await Promise.all([
-    ready("http://127.0.0.1:5173/api/events"),
-    ready("http://127.0.0.1:5001/health"),
+    ready(`http://127.0.0.1:${WM_PORT}/api/events`),
+    ready(`http://127.0.0.1:${MF_PORT}/health`),
   ]);
   run("bridge", "bridge/index.js");
-  await ready("http://127.0.0.1:4000/health");
-  server.listen(3333, "127.0.0.1", () =>
+  await ready(`http://127.0.0.1:${BRIDGE_PORT}/health`);
+  server.listen(UI_PORT, "127.0.0.1", () =>
     console.log(
-      `READY http://127.0.0.1:3333 — ${env.WORLDCAST_MODE} mode, mock upstream services. Ctrl-C stops all services.`,
+      `READY http://127.0.0.1:${UI_PORT} — ${env.WORLDCAST_MODE} mode, mock upstream services. Ctrl-C stops all services.`,
     ),
   );
 } catch (e) {

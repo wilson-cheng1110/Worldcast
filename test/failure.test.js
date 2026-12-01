@@ -31,13 +31,18 @@ test(
         );
     });
     await new Promise((resolve) => mf.listen(0, "127.0.0.1", resolve));
+    const portProbe = createServer();
+    await new Promise((resolve) => portProbe.listen(0, "127.0.0.1", resolve));
+    const bridgePort = portProbe.address().port;
+    await new Promise((resolve) => portProbe.close(resolve));
+    const base = `http://127.0.0.1:${bridgePort}`;
     const bridge = spawn(process.execPath, ["bridge/index.js"], {
       env: {
         ...process.env,
         WORLDCAST_MODE: "offline",
-        BRIDGE_PORT: "4001",
+        BRIDGE_PORT: String(bridgePort),
         MF_API_URL: `http://127.0.0.1:${mf.address().port}`,
-        WM_URL: "http://127.0.0.1:5173",
+        WM_URL: `http://127.0.0.1:${mf.address().port}`,
         WATCHLIST_PATH: join(directory, "watchlist.json"),
         MATCH_POLL_INTERVAL_MS: "60000",
         JOB_POLL_INTERVAL_MS: "20",
@@ -48,11 +53,11 @@ test(
     try {
       for (let i = 0; i < 70; i++) {
         try {
-          if ((await fetch("http://127.0.0.1:4001/health")).ok) break;
+          if ((await fetch(base + "/health")).ok) break;
         } catch {}
         await new Promise((resolve) => setTimeout(resolve, 50));
       }
-      ws = new WebSocket("ws://127.0.0.1:4001");
+      ws = new WebSocket(base.replace("http", "ws"));
       await new Promise((resolve, reject) => {
         ws.once("open", resolve);
         ws.once("error", reject);
@@ -74,7 +79,7 @@ test(
           ws.on("message", listener);
         });
       const submit = () =>
-        fetch("http://127.0.0.1:4001/predict", {
+        fetch(base + "/predict", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
@@ -92,9 +97,11 @@ test(
       assert.ok(report.signals.length > 0);
     } finally {
       ws?.terminate();
-      const exited = new Promise((resolve) => bridge.once("exit", resolve));
-      bridge.kill();
-      await exited;
+      if (bridge.exitCode === null && bridge.signalCode === null) {
+        const exited = new Promise((resolve) => bridge.once("exit", resolve));
+        bridge.kill();
+        await exited;
+      }
       await new Promise((resolve) => mf.close(resolve));
       // directory is a freshly created OS temporary folder, never a project or user path.
       if (!directory.startsWith(join(tmpdir(), "worldcast-fault-")))
