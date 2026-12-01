@@ -16,12 +16,23 @@ A JavaScript integration project by **Cheng Wui Sum (Wilson Cheng)** connecting 
 ```bash
 git clone https://github.com/wilson-cheng1110/Worldcast
 cd Worldcast
-cp .env.example .env
 npm install
-npm run quickstart
+cp .env.example bridge/.env
+mkdir bridge/data
 ```
 
-Use Node.js 18 or later and configure Ollama for model-backed summaries. On Windows, copy `.env.example` to `.env` with PowerShell or File Explorer. No live API key is bundled. See [the roadmap](ROADMAP.md) for integration status.
+Use Node.js 18 or later. Before running `npm run quickstart`, edit `bridge/.env` for local mocks:
+
+```dotenv
+WM_URL=http://localhost:5173
+MF_API_URL=http://localhost:5001
+WATCHLIST_PATH=./data/watchlist.json
+LLM_BASE_URL=http://localhost:11434/v1
+LLM_MODEL_NAME=llama3
+LLM_API_KEY=unused-for-local-ollama
+```
+
+Start Ollama and pull the selected model separately. The local-only example key is a dummy value; configure your own provider credentials if using a hosted model. The sample `.env.example` retains the original container/cloud defaults, so copying it without edits is insufficient. On Windows, copy the file and create the directory with PowerShell or File Explorer. See [the roadmap](ROADMAP.md) for integration status.
 
 ## Validation
 
