@@ -1,60 +1,148 @@
 #!/usr/bin/env node
-import { spawn } from 'node:child_process';
-import { createServer, request } from 'node:http';
-import { readFile } from 'node:fs/promises';
-import { resolve, extname, sep } from 'node:path';
-import { fileURLToPath } from 'node:url';
-const ROOT = fileURLToPath(new URL('../', import.meta.url));
+import { spawn } from "node:child_process";
+import { createServer, request } from "node:http";
+import { readFile } from "node:fs/promises";
+import { resolve, extname, sep } from "node:path";
+import { fileURLToPath } from "node:url";
+const ROOT = fileURLToPath(new URL("../", import.meta.url));
 const children = [];
 let stopping = false;
-const uiRoot = resolve(ROOT, 'ui');
-const env = { ...process.env, WORLDCAST_MODE: process.env.WORLDCAST_MODE === 'ollama' ? 'ollama' : 'offline', WM_URL: 'http://127.0.0.1:5173', MF_API_URL: 'http://127.0.0.1:5001', BRIDGE_PORT: '4000', WATCHLIST_PATH: resolve(ROOT, 'bridge/data/watchlist.json'), MATCH_POLL_INTERVAL_MS: '1000', JOB_POLL_INTERVAL_MS: '300' };
+const uiRoot = resolve(ROOT, "ui");
+const env = {
+  ...process.env,
+  WORLDCAST_MODE:
+    process.env.WORLDCAST_MODE === "ollama" ? "ollama" : "offline",
+  WM_URL: "http://127.0.0.1:5173",
+  MF_API_URL: "http://127.0.0.1:5001",
+  BRIDGE_PORT: "4000",
+  WATCHLIST_PATH: resolve(ROOT, "bridge/data/watchlist.json"),
+  MATCH_POLL_INTERVAL_MS: "1000",
+  JOB_POLL_INTERVAL_MS: "300",
+};
 function run(name, script) {
-  const p = spawn(process.execPath, [script], { cwd: ROOT, env, stdio: ['ignore', 'pipe', 'pipe'] });
-  for (const out of [p.stdout, p.stderr]) out.on('data', d => process.stdout.write(`[${name}] ${d}`));
-  p.on('error', e => { console.error(e.message); shutdown(1); });
-  p.on('exit', code => { if (!stopping) { console.error(`[${name}] exited unexpectedly (${code})`); shutdown(1); } });
+  const p = spawn(process.execPath, [script], {
+    cwd: ROOT,
+    env,
+    stdio: ["ignore", "pipe", "pipe"],
+  });
+  for (const out of [p.stdout, p.stderr])
+    out.on("data", (d) => process.stdout.write(`[${name}] ${d}`));
+  p.on("error", (e) => {
+    console.error(e.message);
+    shutdown(1);
+  });
+  p.on("exit", (code) => {
+    if (!stopping) {
+      console.error(`[${name}] exited unexpectedly (${code})`);
+      shutdown(1);
+    }
+  });
   children.push(p);
 }
 const server = createServer(async (req, res) => {
-  const targets = { '/bridge': 4000, '/wm': 5173, '/mf': 5001 };
-  const prefix = Object.keys(targets).find(p => req.url.startsWith(p + '/'));
+  const targets = { "/bridge": 4000, "/wm": 5173, "/mf": 5001 };
+  const prefix = Object.keys(targets).find((p) => req.url.startsWith(p + "/"));
   if (prefix) {
-    const upstream = request({ hostname: '127.0.0.1', port: targets[prefix], path: req.url.slice(prefix.length), method: req.method, headers: { 'content-type': req.headers['content-type'] || 'application/json' } }, response => { res.writeHead(response.statusCode, { 'Content-Type': response.headers['content-type'] || 'application/json' }); response.pipe(res); });
-    upstream.on('error', () => { if (!res.headersSent) res.writeHead(502); res.end('Local service unavailable'); });
-    req.pipe(upstream); return;
+    const upstream = request(
+      {
+        hostname: "127.0.0.1",
+        port: targets[prefix],
+        path: req.url.slice(prefix.length),
+        method: req.method,
+        headers: {
+          "content-type": req.headers["content-type"] || "application/json",
+        },
+      },
+      (response) => {
+        res.writeHead(response.statusCode, {
+          "Content-Type":
+            response.headers["content-type"] || "application/json",
+        });
+        response.pipe(res);
+      },
+    );
+    upstream.on("error", () => {
+      if (!res.headersSent) res.writeHead(502);
+      res.end("Local service unavailable");
+    });
+    req.pipe(upstream);
+    return;
   }
   try {
-    const pathname = decodeURIComponent(new URL(req.url, 'http://localhost').pathname);
-    const target = resolve(uiRoot, '.' + (pathname === '/' ? '/index.html' : pathname));
-    if (!target.startsWith(uiRoot + sep)) { res.writeHead(403); res.end('Forbidden'); return; }
+    const pathname = decodeURIComponent(
+      new URL(req.url, "http://localhost").pathname,
+    );
+    const target = resolve(
+      uiRoot,
+      "." + (pathname === "/" ? "/index.html" : pathname),
+    );
+    if (!target.startsWith(uiRoot + sep)) {
+      res.writeHead(403);
+      res.end("Forbidden");
+      return;
+    }
     const buf = await readFile(target);
-    res.setHeader('Content-Type', { '.html': 'text/html; charset=utf-8', '.css': 'text/css', '.js': 'application/javascript' }[extname(target)] || 'application/octet-stream');
-    res.setHeader('X-Content-Type-Options', 'nosniff'); res.end(buf);
-  } catch { res.writeHead(404); res.end('Not found'); }
+    res.setHeader(
+      "Content-Type",
+      {
+        ".html": "text/html; charset=utf-8",
+        ".css": "text/css",
+        ".js": "application/javascript",
+      }[extname(target)] || "application/octet-stream",
+    );
+    res.setHeader("X-Content-Type-Options", "nosniff");
+    res.end(buf);
+  } catch {
+    res.writeHead(404);
+    res.end("Not found");
+  }
 });
 function shutdown(code = 0) {
-  if (stopping) return; stopping = true;
-  server.close(); for (const p of children) p.kill();
+  if (stopping) return;
+  stopping = true;
+  server.close();
+  for (const p of children) p.kill();
   setTimeout(() => process.exit(code), 300).unref();
 }
-process.on('SIGINT', () => shutdown()); process.on('SIGTERM', () => shutdown());
-server.on('error', e => { console.error(e.message); shutdown(1); });
+process.on("SIGINT", () => shutdown());
+process.on("SIGTERM", () => shutdown());
+server.on("error", (e) => {
+  console.error(e.message);
+  shutdown(1);
+});
 async function ready(url) {
-  for (let i=0; i<80; i++) {
-    if (stopping) throw new Error('Startup aborted');
-    try { const r = await fetch(url, { signal: AbortSignal.timeout(500) }); if (r.ok) return; } catch {}
-    await new Promise(r => setTimeout(r, 100));
+  for (let i = 0; i < 80; i++) {
+    if (stopping) throw new Error("Startup aborted");
+    try {
+      const r = await fetch(url, { signal: AbortSignal.timeout(500) });
+      if (r.ok) return;
+    } catch {}
+    await new Promise((r) => setTimeout(r, 100));
   }
   throw new Error(`Service did not become ready: ${url}`);
 }
 try {
   // Check all ports before starting children, so a stale service cannot masquerade as this run.
-  for (const port of [3333,4000,5173,5001]) {
-    await new Promise((ok,bad) => { const probe=createServer(); probe.once('error', bad); probe.listen(port,'127.0.0.1',()=>probe.close(ok)); });
+  for (const port of [3333, 4000, 5173, 5001]) {
+    await new Promise((ok, bad) => {
+      const probe = createServer();
+      probe.once("error", bad);
+      probe.listen(port, "127.0.0.1", () => probe.close(ok));
+    });
   }
-  run('mocks', 'test/mock-services.js');
-  await Promise.all([ready('http://127.0.0.1:5173/api/events'), ready('http://127.0.0.1:5001/health')]);
-  run('bridge', 'bridge/index.js'); await ready('http://127.0.0.1:4000/health');
-  server.listen(3333, '127.0.0.1', () => console.log(`READY http://127.0.0.1:3333 — ${env.WORLDCAST_MODE} mode, mock upstream services. Ctrl-C stops all services.`));
-} catch (e) { console.error(e.message); shutdown(1); }
+  run("mocks", "test/mock-services.js");
+  await Promise.all([
+    ready("http://127.0.0.1:5173/api/events"),
+    ready("http://127.0.0.1:5001/health"),
+  ]);
+  run("bridge", "bridge/index.js");
+  await ready("http://127.0.0.1:4000/health");
+  server.listen(3333, "127.0.0.1", () =>
+    console.log(
+      `READY http://127.0.0.1:3333 — ${env.WORLDCAST_MODE} mode, mock upstream services. Ctrl-C stops all services.`,
+    ),
+  );
+} catch (e) {
+  console.error(e.message);
+  shutdown(1);
+}
